@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this training method or walkthrough in your work, cite the version you used."
+title: "Hajeri Trainer"
+version: "0.1.0"
+repository-code: "https://github.com/CULTUREYES-stack/Hajeri-Trainer"
+authors:
+  - family-names: "Al Hajeri"
+    given-names: "Mohamed"
+abstract: "A training methodology combining per-example loss gating, a persistent mastery registry, resumable data progress, and loss-driven learning-rate adjustment. Developed in domain fine-tuning experiments and applied to Operator."
+keywords:
+  - language-model training
+  - example selection
+  - self-paced learning
+  - learning-rate adaptation
+  - supervised fine-tuning
+  - checkpoint resume
