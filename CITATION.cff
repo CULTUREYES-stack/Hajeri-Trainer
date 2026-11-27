@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use this training method or walkthrough in your work, cite the version you used."
+message: "If you use this training method or reference trainer in your work, cite the version you used."
 title: "Hajeri Trainer"
-version: "0.1.1"
+version: "0.1.2"
 repository-code: "https://github.com/CULTUREYES-stack/Hajeri-Trainer"
 authors:
   - family-names: "Al Hajeri"

@@ -73,6 +73,43 @@ With the reference trainer, use `--skip-threshold 0` for full-data training and 
 
 If you try it with a model, open an issue with your checkpoint, threshold, hardware, elapsed time, and held-out score. Runs where gating hurts are useful too. Star the repository to follow implementations and community results.
 
+## Fine-tune with hajeri-trainer.py
+
+The [reference trainer](hajeri-trainer.py) runs on one CPU or CUDA device. Bring a compatible model and tokenizer.
+
+Use Python 3.11 or later. Write one JSON object per line and split the dataset into multiple files for mid-pass checkpoints. Prepare chunks with a mix of categories and difficulties. The script shuffles the chunk order and shuffles the eligible rows within each chunk.
+
+- **Pre-tokenized rows.** Provide unpadded `input_ids` with the matching tokenizer, plus equally long, unshifted `labels`. Use the original token ID where it should contribute to loss and `-100` elsewhere. Include a turn-ending token if your format needs one. The script shifts labels once and ignores padding.
+- **Text rows.** Use `{"text":"..."}` or `{"prompt":"...","completion":"..."}`. Include any separator or role markers in the prompt. The script appends EOS when available. The default scores completion tokens for prompt/completion rows. Use `--loss-on all` to score both sides. For exact chat formatting or role masks, prepare the token IDs and labels yourself.
+
+```sh
+python -m pip install torch "transformers>=4.56,<6" filelock
+
+python hajeri-trainer.py --model ./base-model --data ./train-chunks \
+  --run-dir ./run --passes 2 --stop-after-chunks 1
+
+python hajeri-trainer.py --model ./base-model --data ./train-chunks \
+  --run-dir ./run --passes 2 --resume
+```
+
+Keep the model and tokenizer files fixed on resume. For a Hub model, pin its commit using `--revision`. The script checks the JSONL contents and training settings against the saved checkpoint. It saves after each completed chunk, including weights, AdamW state and LR, mastery state, and the next chunk to process. If training stops within a chunk, resume starts again from the last saved chunk boundary. The trained model and tokenizer export to `run/model`. Choose a small model first. Full-parameter FP32 AdamW and repeated checkpoint writes both have a cost.
+
+The run log reports newly mastered examples, rows filtered by the registry, and whole chunks bypassed.
+
+## Historical example
+
+I have used the method across multiple models and training runs. For one historical reference, the Operator 1B checkpoint `u15600` had seen an estimated 17.9 billion tokens according to its training loader. These are project-reported zero-shot accuracy scores from archived runs.
+
+| Task | Accuracy |
+| --- | ---: |
+| ARC Easy | 49.03% |
+| ARC Challenge | 21.08% |
+| HellaSwag | 30.36% |
+| PIQA | 62.51% |
+| WinoGrande | 52.09% |
+
+Several training choices varied, including a parallel identity-anchoring experiment. A controlled comparison would be needed to measure the trainer’s contribution.
+
 ## Related research
 
 - Kumar, Packer, and Koller’s original self-paced learning paper shows how the model can help determine which examples to train on. Their method starts with easy examples and brings in harder ones over time. Operator mixes difficulty and uses a threshold to retire individual low-loss rows. [*Self-Paced Learning for Latent Variable Models*, NeurIPS 2010](https://proceedings.neurips.cc/paper_files/paper/2010/hash/e57c6b956a6521b28495f2886ca0977a-Abstract.html)
