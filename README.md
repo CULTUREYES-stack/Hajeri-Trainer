@@ -2,14 +2,14 @@
 
 **Skip mastered examples. Bypass fully mastered chunks. Resume from the last saved position.**
 
-Hajeri Trainer is a PyTorch and Transformers reference trainer for causal language-model fine-tuning. It uses per-example loss to decide what to train on and adjusts the learning rate from the examples that remain. I developed the method in domain fine-tuning experiments and later used it in Operator.
+Hajeri Trainer is a PyTorch and Transformers reference trainer for causal language-model fine-tuning. It uses per-example loss to decide what to train on and adjusts the learning rate from the examples that remain. Bring your own compatible causal language model and dataset. I developed the method in domain fine-tuning experiments.
 
 - **Mastery registry.** When an example’s loss falls below the threshold, the trainer records it as mastered. On later visits, the registry filters it before the forward pass.
 - **Chunk bypass.** When every example in a chunk is mastered, the trainer skips the whole chunk.
 - **Resume.** The checkpoint restores the current pass and chunk position, so the trainer skips chunks it already finished in that pass.
 - **Adaptive learning rate.** The trainer adjusts the rate using the losses from examples that still contribute to the update.
 
-[Try the walkthrough](#try-it-in-30-seconds) · [Run a real CPU example](#run-a-real-cpu-example) · [Fine-tune your model](#fine-tune-with-hajeri-trainerpy) · [Methodology](METHODOLOGY.md) · [Cite](#cite-this-work)
+[Try the walkthrough](#try-it-in-30-seconds) · [Run a CPU smoke test](#run-a-cpu-smoke-test) · [Fine-tune your model](#fine-tune-with-hajeri-trainerpy) · [Methodology](METHODOLOGY.md) · [Cite](#cite-this-work)
 
 ## Try it in 30 seconds
 
@@ -27,7 +27,7 @@ Next pass, chunk 1: skipped A before scoring, scored B
 
 The restart goes straight to chunk 2. When the next pass returns to chunk 1, it scores B and bypasses A using the mastery registry.
 
-## Run a real CPU example
+## Run a CPU smoke test
 
 Run the script on a tiny Transformers model with synthetic data. The example creates the model locally and checks resume, per-row filtering, whole-chunk bypass, and model export. Python 3.11 or later is required.
 

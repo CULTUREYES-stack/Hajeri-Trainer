@@ -1,4 +1,4 @@
-# Operator Trainer Methodology
+# Hajeri Trainer Methodology
 
 This note describes the training policy and its evaluation. The [README](README.md) contains the walkthrough and fine-tuning quickstart.
 
@@ -67,29 +67,11 @@ The method needs stable IDs for the units you revisit, a per-unit score that est
 - **Continued training.** Start from your checkpoint and evaluate the new domain alongside capabilities you want to retain.
 - **Fine-tuning.** Choose the targets that match your task. For creative writing, one option is to score completion tokens and compare outputs on story prompts kept out of training.
 
-Operator 1B is one bilingual starting point for experiments. Its base weights are gated under CC BY-NC 4.0. [Operator 1B model card](https://huggingface.co/CULUREYES-stack/Operator-1B)
-
 For a first experiment, run both full-data training and mastery filtering, each with fixed and adaptive LR. Start all four runs from the same checkpoint and data order. Record wall-clock time to the same held-out quality, optimizer updates, scored examples, and skipped examples. For a domain adaptation run, also report retention on a fixed set of tasks the starting model could already do.
 
 With the reference trainer, use `--skip-threshold 0` for full-data training and add `--fixed-lr` for a constant rate. Give each configuration a separate run directory.
 
 If you try it with a model, open an issue with your checkpoint, threshold, hardware, elapsed time, and held-out score. Runs where gating hurts are useful too. Star the repository to follow implementations and community results.
-
-## Operator 1B at 17.9B tokens
-
-The 1.136B-parameter Operator checkpoint `u15600` had seen an estimated **17.9B tokens** according to the training loader. These are project-reported zero-shot results from archived runs. The table uses ordinary accuracy across tasks.
-
-| Task | Accuracy |
-| --- | ---: |
-| ARC Easy | 49.03% |
-| ARC Challenge | 21.08% |
-| HellaSwag | 30.36% |
-| PIQA | 62.51% |
-| WinoGrande | 52.09% |
-
-For scale, EleutherAI reports about 300B tokens seen across the Pythia suite, and Meta reports up to 9T pretraining tokens for Llama 3.2 1B. These figures give context for the training exposure. Establishing relative benchmark performance requires matched tasks, metrics, and evaluation settings. Attributing any advantage to the trainer requires a controlled run with the policy disabled. [EleutherAI Pythia](https://github.com/EleutherAI/pythia) · [Meta Llama 3.2 model card](https://github.com/meta-llama/llama-models/blob/main/models/llama3_2/MODEL_CARD.md)
-
-Identity anchoring was a separate research question explored during base training, and the run logs show identity updates before `u15600`. Later checkpoints reflect continued training with that parallel research in progress. The evaluation differences between checkpoints do not isolate the effect of identity anchoring.
 
 ## Related research
 
