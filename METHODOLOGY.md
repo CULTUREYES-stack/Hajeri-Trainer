@@ -21,6 +21,17 @@ For each eligible example, compute mean next-token cross-entropy over the superv
 
 A lower threshold is stricter and keeps more examples eligible. Retiring low-loss rows cuts repeated exposure to wording the model already predicts well, which is intended to reduce the incentive to memorize particular examples and overfit repeated patterns. Check the effect on held-out data. The same low loss can be a sign that an example has already been memorized, and an unusually high loss can come from a mislabeled or noisy example.
 
+### From example loss to pattern learning
+
+The trainer scores each example separately, even when several examples are in the same batch. When an example’s loss falls below the threshold, the trainer records its ID and skips its forward pass on later visits. As the model learns a shared pattern, other examples that use that pattern may fall below the threshold sooner. Each still earns its own skip decision.
+
+The idea is to spend fewer updates repeating examples the model already predicts well and more on examples it still struggles with. That could help the model reach a target quality with less compute and generalize better to new examples. A low score on a training example can also come from memorization. To tell the difference, test new examples that use the same pattern with different wording, values, or contexts.
+
+### What related research found
+
+- **Less repetition can reduce memorization.** Lee et al. found that language models trained on deduplicated text reproduced less memorized text and needed fewer training steps to reach the same or better accuracy in their experiments. Hajeri Trainer uses loss during training to decide when to stop revisiting an example. [Deduplicating Training Data Makes Language Models Better](https://aclanthology.org/2022.acl-long.577/)
+- **Per-example loss can guide where to spend compute.** Jiang et al. showed that prioritizing high-loss examples could speed up training in their image-classification experiments. Swayamdipta et al. found in NLP classification that easy examples helped optimization and ambiguous ones contributed most to generalization outside the training distribution. That’s a reason to measure which examples the threshold skips and what the model learns from those that remain. [Selective-Backprop](https://arxiv.org/abs/1910.00762) · [Dataset Cartography](https://aclanthology.org/2020.emnlp-main.746/)
+
 ### Set the loss mask before applying the gate
 
 For dialogue data, the Operator recipe scores both user and response tokens after the system prefix. This teaches the model recurring patterns on both sides of a conversation, including how people phrase requests and how responses follow them. The objective is next-token prediction over text. It can be used to learn dialogue patterns before a separate preference-training stage such as RLHF. Track response-only CE as a diagnostic because long or predictable user turns can lower the combined average while responses still have high loss. [Ouyang et al., *Training language models to follow instructions with human feedback*](https://arxiv.org/abs/2203.02155)
@@ -86,6 +97,8 @@ I have used the method across multiple models and training runs. For one histori
 | WinoGrande | 52.09% |
 
 Several training choices varied, including a parallel identity-anchoring experiment. A controlled comparison would be needed to measure the trainer’s contribution.
+
+> **Try it on your own model.** Does it reach the same held-out quality in fewer GPU-hours? Does it handle new versions of a pattern better? Share your model, threshold, skip count, and held-out result. If nothing improved, we want to see that run too. [Share your results](https://github.com/CULTUREYES-stack/Hajeri-Trainer/discussions/1)
 
 ## Related research
 
