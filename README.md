@@ -1,10 +1,14 @@
 # Hajeri Trainer
 
-**Skip mastered examples. Bypass fully mastered chunks. Resume from the last saved position.**
+**Self-paced training with adaptive learning rates and resumable progress.**
 
-I developed this training method in domain fine-tuning experiments and have used it across multiple models and training runs. The method applies to training from scratch, continued training, and fine-tuning. [`hajeri-trainer.py`](hajeri-trainer.py) is a reference implementation for fine-tuning your own causal language model with PyTorch and Transformers.
+GPU time costs money. If your model already predicts an example well, why spend another forward pass on it next time? Hajeri Trainer uses the model’s loss to decide **what still needs training** and **how large the next update should be**.
 
-[Try it on your model](#fine-tune-with-hajeri-trainerpy) · [Read the method](METHODOLOGY.md) · [Discuss your run](https://github.com/CULTUREYES-stack/Hajeri-Trainer/discussions/1) · [Star us](#star-us) · [Cite this work](#cite-this-work)
+The method records low-loss examples in a mastery registry, skips them before the forward pass on later visits, and bypasses whole chunks once every example is mastered. The learning rate adapts to the loss of the examples still training. Checkpoints preserve the mastery registry, optimizer state, and data position so a run can pick up after an interruption.
+
+I’ve used this method across multiple models and training runs. It applies to **pretraining from scratch, continued training, and fine-tuning**. Bring your own model and data, try it on a small run, and tell us what you observe.
+
+[Try it on your model](#try-it-on-your-model) · [Read the methodology](METHODOLOGY.md) · [Share your run](https://github.com/CULTUREYES-stack/Hajeri-Trainer/discussions/1) · [Star us](#star-us) · [Cite this work](#cite-this-work)
 
 ## How it works
 
@@ -18,7 +22,7 @@ The [methodology](METHODOLOGY.md) covers masking, the learning-rate rule, how to
 
 ## Benefits
 
-- **Spend less compute on repeat work.** Skip examples already below the loss threshold and bypass entire chunks once all their examples are mastered.
+- **Spend less compute on repeat work.** Skip later forward passes for mastered examples and bypass fully mastered chunks. That can reduce GPU time and cost. Compare runs at the same held-out quality to see how much it saves on your data.
 - **Keep progress across interruptions.** Resume from the saved chunk position with the mastery registry and training state intact.
 - **Adapt updates to the data still training.** Adjust the learning rate using the losses of the examples that still contribute to updates.
 
@@ -28,7 +32,13 @@ The [methodology](METHODOLOGY.md) covers masking, the learning-rate rule, how to
 - **Continued training** when adapting an existing model to new data or a new domain.
 - **Fine-tuning** when you want to see which examples still contribute to training on later passes.
 
-## Fine-tune with hajeri-trainer.py
+## One historical checkpoint
+
+The Operator 1B checkpoint `u15600` had seen an estimated **17.9B tokens** and scored **49.03% on ARC Easy**, **62.51% on PIQA**, and **52.09% on WinoGrande** in project-reported zero-shot evaluations. The full table also includes ARC Challenge and HellaSwag. [Benchmark table and context](METHODOLOGY.md#historical-example)
+
+These are scores from one checkpoint, and the data and other training choices may have influenced them. During my experiments, I also found issues in a separate multi-GPU DDP trainer I built with an AI coding agent. I’m sharing those limits so others can compare runs on their own data and help separate the effect of the method from the data and implementation.
+
+## Try it on your model
 
 The [reference trainer](hajeri-trainer.py) runs on one CPU or CUDA device. Bring a compatible model and tokenizer.
 
