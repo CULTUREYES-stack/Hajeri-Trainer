@@ -1,6 +1,6 @@
 # Hajeri Trainer Methodology
 
-This note describes the training policy and its evaluation. The [README](README.md) contains the walkthrough and fine-tuning quickstart.
+This note describes the training policy and its evaluation. The [README](README.md) contains the fine-tuning quickstart.
 
 ## Pre-tokenize and mix examples before batching
 
@@ -71,30 +71,7 @@ For a first experiment, run both full-data training and mastery filtering, each 
 
 With the reference trainer, use `--skip-threshold 0` for full-data training and add `--fixed-lr` for a constant rate. Give each configuration a separate run directory.
 
-If you try it with a model, open an issue with your checkpoint, threshold, hardware, elapsed time, and held-out score. Runs where gating hurts are useful too. Star the repository to follow implementations and community results.
-
-## Fine-tune with hajeri-trainer.py
-
-The [reference trainer](hajeri-trainer.py) runs on one CPU or CUDA device. Bring a compatible model and tokenizer.
-
-Use Python 3.11 or later. Write one JSON object per line and split the dataset into multiple files for mid-pass checkpoints. Prepare chunks with a mix of categories and difficulties. The script shuffles the chunk order and shuffles the eligible rows within each chunk.
-
-- **Pre-tokenized rows.** Provide unpadded `input_ids` with the matching tokenizer, plus equally long, unshifted `labels`. Use the original token ID where it should contribute to loss and `-100` elsewhere. Include a turn-ending token if your format needs one. The script shifts labels once and ignores padding.
-- **Text rows.** Use `{"text":"..."}` or `{"prompt":"...","completion":"..."}`. Include any separator or role markers in the prompt. The script appends EOS when available. The default scores completion tokens for prompt/completion rows. Use `--loss-on all` to score both sides. For exact chat formatting or role masks, prepare the token IDs and labels yourself.
-
-```sh
-python -m pip install torch "transformers>=4.56,<6" filelock
-
-python hajeri-trainer.py --model ./base-model --data ./train-chunks \
-  --run-dir ./run --passes 2 --stop-after-chunks 1
-
-python hajeri-trainer.py --model ./base-model --data ./train-chunks \
-  --run-dir ./run --passes 2 --resume
-```
-
-Keep the model and tokenizer files fixed on resume. For a Hub model, pin its commit using `--revision`. The script checks the JSONL contents and training settings against the saved checkpoint. It saves after each completed chunk, including weights, AdamW state and LR, mastery state, and the next chunk to process. If training stops within a chunk, resume starts again from the last saved chunk boundary. The trained model and tokenizer export to `run/model`. Choose a small model first. Full-parameter FP32 AdamW and repeated checkpoint writes both have a cost.
-
-The run log reports newly mastered examples, rows filtered by the registry, and whole chunks bypassed.
+If you try it with a model, share your checkpoint, threshold, hardware, and observations. [Discuss your run](https://github.com/CULTUREYES-stack/Hajeri-Trainer/discussions/1)
 
 ## Historical example
 
