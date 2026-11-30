@@ -72,3 +72,7 @@ If Hajeri Trainer is useful to you or you want to follow the work, give the repo
 ## Cite this work
 
 If you use or evaluate the method, cite **Mohamed Al Hajeri, *Hajeri Trainer*** and include the version or commit you used. [Citation metadata](CITATION.cff)
+
+## License
+
+This repository is licensed under the [MIT License](LICENSE). Keep the copyright and license notice in copies or substantial portions.
