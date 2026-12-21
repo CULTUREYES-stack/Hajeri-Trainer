@@ -1,14 +1,59 @@
-# Hajeri Trainer
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hajeri-trainer-lockup-dark.svg" />
+    <img src="docs/assets/hajeri-trainer-lockup-light.svg" alt="Hajeri Trainer" width="420" height="58" />
+  </picture>
+</p>
+<h3 align="center">Self-paced training with adaptive learning rates and resumable progress.</h3>
 
-**Self-paced training with adaptive learning rates and resumable progress.**
+<p align="center"><img src="docs/assets/hajeri-trainer-hero.png" alt="Hajeri Trainer — the mastery-skip training log from a real run and the three ideas" width="960" /></p>
 
-GPU time costs money. If your model already predicts an example well, why spend another forward pass on it next time? Hajeri Trainer uses the model’s loss to decide **what still needs training** and **how large the next update should be**.
+<p align="center"><strong>GPU time costs money.</strong> If your model already predicts an example well, why spend another forward pass on it next time? Hajeri Trainer uses the model’s loss to decide <strong>what still needs training</strong> and <strong>how large the next update should be</strong>.</p>
 
-The method records low-loss examples in a mastery registry, skips them before the forward pass on later visits, and bypasses whole chunks once every example is mastered. The learning rate adapts to the loss of the examples still training. Checkpoints preserve the mastery registry, optimizer state, and data position so a run can pick up after an interruption.
+<p align="center">
+  <a href="#how-it-works"><strong>How it works</strong></a> &nbsp;·&nbsp;
+  <a href="#try-it-on-your-model"><strong>Try it on your model</strong></a> &nbsp;·&nbsp;
+  <a href="METHODOLOGY.md"><strong>Methodology</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/CULTUREYES-stack/Hajeri-Trainer/discussions/1"><strong>Share your run</strong></a> &nbsp;·&nbsp;
+  <a href="#cite-this-work"><strong>Cite this work</strong></a>
+</p>
 
-I’ve used this method across multiple models and training runs. It applies to **pretraining from scratch, continued training, and fine-tuning**. Bring your own model and data, try it on a small run, and tell us what you observe.
+<p align="center">
+  <a href="https://github.com/CULTUREYES-stack/Hajeri-Trainer/stargazers"><img src="https://img.shields.io/github/stars/CULTUREYES-stack/Hajeri-Trainer?style=flat-square&logo=github&label=Stars" alt="GitHub stars" /></a>
+  <a href="https://github.com/CULTUREYES-stack/Hajeri-Trainer/releases"><img src="https://img.shields.io/github/v/release/CULTUREYES-stack/Hajeri-Trainer?style=flat-square&label=Release" alt="Latest release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT License" /></a>
+  <a href="hajeri-trainer.py"><img src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
+  <a href="CITATION.cff"><img src="https://img.shields.io/badge/citation-CFF-4B5563?style=flat-square" alt="Citation metadata" /></a>
+</p>
 
-[Try it on your model](#try-it-on-your-model) · [Read the methodology](METHODOLOGY.md) · [Share your run](https://github.com/CULTUREYES-stack/Hajeri-Trainer/discussions/1) · [Star us](#star-us) · [Cite this work](#cite-this-work)
+<p align="center">The method records low-loss examples in a mastery registry, skips them before the forward pass on later visits, and bypasses whole chunks once every example is mastered. The learning rate adapts to the loss of the examples still training. Checkpoints preserve the mastery registry, optimizer state, and data position so a run can pick up after an interruption.</p>
+
+<p align="center">I’ve used this method across multiple models and training runs. It applies to <strong>pretraining from scratch, continued training, and fine-tuning</strong>. Bring your own model and data, try it on a small run, and tell us what you observe.</p>
+
+<a id="show-what-matters"></a>
+## Show what matters
+
+| The training log, from a real run | The mastery registry and resume |
+|---|---|
+| ![The training log: eight lines, one per chunk, showing scored, skipped before scoring, retired, mastered, updates and next LR for two passes, with the resume line between them](docs/assets/hajeri-trainer-log.png) | ![The loop: chunk of examples → score each example → below threshold? → mastery registry, with the chunk-bypass branch and the resume checkpoint note](docs/assets/hajeri-trainer-loop.png) |
+| **Skip before the forward pass.** Eight chunks of a real CPU run on Qwen2.5-0.5B-Instruct: pass 2 skips 10 of 24 examples before scoring and ends with 24/24 mastered. | **Chunk bypass and resume.** A checkpoint keeps weights, AdamW state and LR, the registry, and the next chunk. `--resume` recreates the pass order and skips the completed prefix. |
+
+| Adaptive learning rate | A real run of the reference trainer |
+|---|---|
+| ![The learning-rate ladder: retained-example CE bands mapped to a target LR, and the rule next_lr = clamp(current + 0.10 × (target − current), min, max)](docs/assets/hajeri-trainer-lr.png) | ![The run at a glance: model, data, passes, mastered, updates, learning rate range](docs/assets/hajeri-trainer-run.png) |
+| **The rate follows the loss of the examples still training.** After warmup, read the mean cross-entropy of the retained examples and move 10% of the way to the band's target. | **Twenty-four examples, two passes, ten updates.** The command and the exact figures, on a cached 0.5B model on CPU. |
+
+| The Operator 3B launch command | Try it on your model |
+|---|---|
+| ![The real training launch command, with the Hugging Face token masked](docs/assets/hajeri-trainer-launch.png) | ![The quickstart: install, start, stop after one chunk, then resume; and what the checkpoint keeps](docs/assets/hajeri-trainer-try.png) |
+| **As run on the Operator 3B checkpoint.** `--max_lr 3e-4 --warmup_updates 50 --batch 8 --accumulation 64`, with the token masked. | **Start, stop at a chunk boundary, resume.** Change the model and data, and compare a run with `--skip-threshold 0` for full-data training. |
+
+<details>
+<summary><strong>About the screens on this page</strong></summary>
+
+The two log screens (the hero and "The training log") come from a small run of `hajeri-trainer.py` on `Qwen2.5-0.5B-Instruct`: 4 chunks × 6 examples, batch 2, max tokens 128, CPU, `--skip-threshold 1.6`, `--passes 2`, with `--stop-after-chunks 1` followed by `--resume`. They show the trainer's own log fields verbatim; the run is a demonstration of the tool, not a quality benchmark.
+
+</details>
 
 ## How it works
 
@@ -38,6 +83,7 @@ The Operator 1B checkpoint `u15600` had seen an estimated **17.9B tokens** and s
 
 These are scores from one checkpoint, and the data and other training choices may have influenced them. During my experiments, I also found issues in a separate multi-GPU DDP trainer I built with an AI coding agent. I’m sharing those limits so others can compare runs on their own data and help separate the effect of the method from the data and implementation.
 
+<a id="try-it-on-your-model"></a>
 ## Try it on your model
 
 The [reference trainer](hajeri-trainer.py) runs on one CPU or CUDA device. Bring a compatible model and tokenizer.
@@ -69,6 +115,7 @@ The run log shows newly mastered examples, rows filtered by the registry, and wh
 
 If Hajeri Trainer is useful to you or you want to follow the work, give the repository a star using the **Star** button at the top of the page. [Hajeri Trainer on GitHub](https://github.com/CULTUREYES-stack/Hajeri-Trainer)
 
+<a id="cite-this-work"></a>
 ## Cite this work
 
 If you use or evaluate the method, cite **Mohamed Al Hajeri, *Hajeri Trainer*** and include the version or commit you used. [Citation metadata](CITATION.cff)
